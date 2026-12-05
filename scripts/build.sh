@@ -82,6 +82,8 @@ fetch() {
   # Unique temporary name, so parallel builds sharing the cache don't collide
   part=$(mktemp "${dest}.XXXXXX.part")
   curl -fL --retry 5 --retry-all-errors -o "$part" "$url"
+  # mktemp creates files as 0600, which CI can't read back when saving the cache
+  chmod 0644 "$part"
   mv "$part" "$dest"
 }
 
@@ -117,6 +119,9 @@ done
 
 loopdev=""
 cleanup() {
+  # The cache is written as root, but CI saves it as the runner's user. Make
+  # sure everything in it is readable, even if the build failed partway.
+  chmod -R a+rX "$cache" 2>/dev/null || true
   if [[ -d "$root" ]]; then
     umount --recursive "$root" 2>/dev/null || true
   fi
