@@ -40,7 +40,8 @@ cat >"${work}/seed/meta-data" <<'EOF'
 instance-id: smoke-test
 local-hostname: smoke-test
 EOF
-# Same shape as the network config our VPSes get, using QEMU's user networking
+# Same shape as the network config our VPSes get, using QEMU's user networking.
+# The /32 puts the gateway off-subnet like on a real VPS, so on-link has to work.
 cat >"${work}/seed/network-config" <<EOF
 network:
   version: 2
@@ -52,7 +53,7 @@ network:
       dhcp4: false
       dhcp6: false
       addresses:
-        - 10.0.2.15/24
+        - 10.0.2.15/32
       routes:
         - to: 0.0.0.0/0
           via: 10.0.2.2
@@ -96,6 +97,9 @@ write_files:
       echo "SMOKE-DNS: $(wait_for 'getent hosts distfiles.gentoo.org')"
       echo "SMOKE-SSHD: $(wait_for "ss -Hltn 'sport = :22' | grep -q .")"
       echo "SMOKE-QGA: $(wait_for 'pgrep -x qemu-ga')"
+      if [ -d /run/systemd/system ]; then
+        echo "SMOKE-WAIT-ONLINE: $(systemctl show -P Result systemd-networkd-wait-online.service)"
+      fi
       echo "SMOKE-DONE"
       } >/run/smoke-test.log 2>&1
       cat /run/smoke-test.log >/dev/ttyS0
@@ -159,11 +163,14 @@ check() {
 
 grep -q "SMOKE-DONE" "${work}/serial.txt" || { echo "FAIL: the smoke test didn't run" >&2; failed=1; }
 case $(basename "$image") in
-  *systemd*) check "init" "$(result SMOKE-INIT)" "systemd" ;;
+  *systemd*)
+    check "init" "$(result SMOKE-INIT)" "systemd"
+    check "systemd-networkd-wait-online result" "$(result SMOKE-WAIT-ONLINE)" "success"
+    ;;
   *openrc*) check "init" "$(result SMOKE-INIT)" "init" ;;
 esac
 check "hostname" "$(result SMOKE-HOSTNAME)" "smoke-test"
-check "eth0 address" "$(result SMOKE-ADDR)" "10.0.2.15/24"
+check "eth0 address" "$(result SMOKE-ADDR)" "10.0.2.15/32"
 check "DNS" "$(result SMOKE-DNS)" "ok"
 check "sshd" "$(result SMOKE-SSHD)" "ok"
 check "QEMU guest agent" "$(result SMOKE-QGA)" "ok"

@@ -40,6 +40,9 @@ cat >>/etc/portage/make.conf <<'EOF'
 # Added by the Fyra Stack image build. Install packages from Gentoo's binary
 # package host when one matches your USE flags, and check its signatures.
 FEATURES="${FEATURES} getbinpkg binpkg-request-signature"
+# Binary packages skip /etc/portage/patches, so always build cloud-init from
+# source to keep its on-link route fix.
+EMERGE_DEFAULT_OPTS="${EMERGE_DEFAULT_OPTS} --usepkg-exclude=app-emulation/cloud-init"
 EOF
 
 echo ">>> Configuring locale and time zone"

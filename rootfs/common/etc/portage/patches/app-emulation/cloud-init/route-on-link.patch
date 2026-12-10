@@ -1,0 +1,48 @@
+cloud-init drops `on-link` from network-config v2 routes, so neither the
+networkd nor the NetworkManager renderer marks the gateway as on-link. With a
+/32 address the gateway is off-subnet, so the default route can't be used and
+systemd-networkd-wait-online hangs for its full timeout on first boot.
+
+Carry `on-link` through to the v1 route and render it as GatewayOnLink= for
+networkd and the onlink route option for NetworkManager.
+
+--- a/cloudinit/net/network_manager.py
++++ b/cloudinit/net/network_manager.py
+@@ -258,6 +258,13 @@ class NMConnection:
+         self.config[family][route_key] = value
+         if "mtu" in route:
+             self._add_route_options(family, route_key, "mtu", route["mtu"])
++        if isinstance(route.get("on-link"), bool):
++            self._add_route_options(
++                family,
++                route_key,
++                "onlink",
++                "true" if route["on-link"] else "false",
++            )
+ 
+     def _add_nameserver(self, dns: str) -> None:
+         """
+--- a/cloudinit/net/network_state.py
++++ b/cloudinit/net/network_state.py
+@@ -922,6 +922,7 @@ class NetworkStateInterpreter:
+                         "gateway": route.get("via"),
+                         "metric": route.get("metric"),
+                         "mtu": route.get("mtu"),
++                        "on-link": route.get("on-link"),
+                     }
+                 )
+             )
+--- a/cloudinit/net/networkd.py
++++ b/cloudinit/net/networkd.py
+@@ -149,6 +149,11 @@ class Renderer(renderer.Renderer):
+                 v += prefix
+             cfg.update_route_section(sec, rid, route_cfg_map[k], v)
+ 
++        if isinstance(conf.get("on-link"), bool):
++            cfg.update_route_section(
++                sec, rid, "GatewayOnLink", "yes" if conf["on-link"] else "no"
++            )
++
+     def parse_subnets(self, iface, cfg: CfgParser):
+         dhcp = "no"
+         sec = "Network"
