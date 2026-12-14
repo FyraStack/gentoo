@@ -1,8 +1,8 @@
 {
   "stage3": {
     "systemd": {
-      "path": "20261206T170153Z/stage3-amd64-systemd-20261206T170153Z.tar.xz",
-      "sha256": "4b1907fda8061a6cac1b2d0e82e90453304961b5692d05116f200a5389950f70"
+      "path": "20261213T170451Z/stage3-amd64-systemd-20261213T170451Z.tar.xz",
+      "sha256": "b5c3d4fe87096134d7badee1cdeb8966deb6925dc672850a0e8ed20bcfaa2186"
     },
     "openrc": {
       "path": "20261206T170153Z/stage3-amd64-openrc-20261206T170153Z.tar.xz",
@@ -11,6 +11,6 @@
   },
   "gentoo_repository": {
     "github": "gentoo-mirror/gentoo",
-    "commit": "f20ff010effad74de730a73cfb2853515c24750f"
+    "commit": "1bb6ec9c2a6ddfe8b08ac6e30c98495b4d5eb872"
   }
 }
